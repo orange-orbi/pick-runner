@@ -1,9 +1,8 @@
 name: Pick runner
-description: >
-  Chooses where the next jobs run: the first self-hosted runner label in the chain that has
-  an online runner, idle or busy (the jobs wait for a busy one), or the GitHub-hosted fallback
-  only when no runner of the chain is online. when-busy: fallback skips a label whose runners
-  are all busy instead.
+description: Runs jobs on your self-hosted runners, waits when they are busy, and falls back to GitHub-hosted only when none is online.
+branding:
+  icon: server
+  color: orange
 inputs:
   token:
     description: 'Token that can list self-hosted runners (org permission "Self-hosted runners" read).'
