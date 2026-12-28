@@ -1,0 +1,55 @@
+name: Pick runner
+description: >
+  Chooses where the next jobs run: the first self-hosted runner label in the chain that has
+  an online runner, idle or busy (the jobs wait for a busy one), or the GitHub-hosted fallback
+  only when no runner of the chain is online. when-busy: fallback skips a label whose runners
+  are all busy instead.
+inputs:
+  token:
+    description: 'Token that can list self-hosted runners (org permission "Self-hosted runners" read).'
+    required: true
+  chain:
+    description: 'Comma-separated runner labels, in order of preference, e.g. "rnn, studio".'
+    required: true
+  fallback:
+    description: GitHub-hosted runner used when no self-hosted runner is free.
+    default: ubuntu-latest
+  when-busy:
+    description: >
+      What to do when a label's runners are online but all busy. "queue" (default) picks the
+      label anyway, so the jobs wait for a runner instead of spending GitHub-hosted minutes.
+      "fallback" tries the next label, then the GitHub-hosted fallback.
+    default: queue
+  slack-token:
+    description: >
+      Optional Slack bot token (chat:write). When given with slack-channel, a run that falls back
+      because no runner of the chain is online posts to Slack, once per outage. Pass it only to a
+      job that runs on GitHub, never on a self-hosted runner. The job needs `actions: read` and
+      `checks: read` to tell a new outage from the previous run's.
+    default: ''
+  slack-channel:
+    description: Slack channel ID (C0...) for that post. Empty means no post, only the run's warning.
+    default: ''
+outputs:
+  runner:
+    description: 'JSON for runs-on, e.g. ["self-hosted","rnn"] or "ubuntu-latest". Use with fromJSON().'
+    value: ${{ steps.pick.outputs.runner }}
+  where:
+    description: Human-readable choice (a label or the fallback).
+    value: ${{ steps.pick.outputs.where }}
+runs:
+  using: composite
+  steps:
+    - id: pick
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        CHAIN: ${{ inputs.chain }}
+        FALLBACK: ${{ inputs.fallback }}
+        WHEN_BUSY: ${{ inputs.when-busy }}
+        ORG: ${{ github.repository_owner }}
+        REPO: ${{ github.repository }}
+        SLACK_TOKEN: ${{ inputs.slack-token }}
+        SLACK_CHANNEL: ${{ inputs.slack-channel }}
+        RUN_TOKEN: ${{ github.token }}
+      run: bash "${{ github.action_path }}/pick.sh"

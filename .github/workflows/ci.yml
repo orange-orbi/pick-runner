@@ -1,0 +1,31 @@
+name: CI
+
+# shellcheck on the action's scripts. Every consumer runs them, so a broken script breaks all of
+# them at once. GitHub-hosted on purpose: this repository is public, and a pull request from a fork
+# must never run on a self-hosted runner.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  shellcheck:
+    name: shellcheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: shellcheck *.sh
+        run: |
+          docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
+            koalaman/shellcheck@sha256:c9a9cafadb136460fb5a362f6d111427486be1762adb3493d80a56a53c1cc00f \
+            pick.sh alert.sh ||
+            { echo "::error::Fix what shellcheck lists above. A finding that is intended gets '# shellcheck disable=SCnnnn' on the line before, with the reason."; exit 1; }
